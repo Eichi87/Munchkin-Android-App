@@ -80,3 +80,58 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent);
 /* Hinweis mit Rückgängig */
 #toast { position: fixed; left: 12px; right: 12px; bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; align-items: center; justify-content: space-between; border: 1px solid var(--faint); border-radius: 14px; padding: 4px 4px 4px 16px; background: var(--bg); }
 #toast[hidden] { display: none; }
+
+/* Ansicht je Modus */
+body[data-view="solo"] #btn-add, body[data-view="fight"] #btn-add { display: none; }
+body[data-view="fight"] .bar { display: none; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 999px; color: var(--dim); min-height: 40px; }
+.chip[aria-pressed="true"] { border-color: var(--accent); color: var(--fg); }
+.mode-row { flex-wrap: wrap; padding: 8px 0; }
+.muted .val { color: var(--dim); font-size: 22px; }
+.fight-btn { width: 44px; height: 40px; display: grid; place-items: center; color: var(--dim); }
+.fight-btn:active { color: var(--accent); }
+.cap { color: var(--dim); font-size: 13px; display: inline-flex; align-items: center; gap: 6px; letter-spacing: .04em; }
+.cap svg { width: 16px; height: 16px; }
+.cta { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 0 22px; border: 1px solid var(--accent); color: var(--accent); border-radius: 999px; font-size: 17px; }
+.cta svg { width: 20px; height: 20px; }
+.cta:active { background: #0f0b03; }
+.cta.off { border-color: var(--faint); color: var(--dim); }
+
+/* Solo */
+.solo { display: flex; flex-direction: column; align-items: center; gap: 18px; padding-top: 4vh; }
+.solo-name { font-size: 18px; color: var(--dim); min-height: 44px; display: inline-flex; align-items: center; gap: 8px; }
+.solo-power { display: flex; flex-direction: column; align-items: center; }
+.solo-power .num { font-size: 120px; line-height: 1; font-weight: 200; color: var(--accent); }
+.solo.winner .solo-power .num { text-shadow: 0 0 24px rgba(232,176,75,.25); }
+.solo-rows { width: min(100%, 340px); display: grid; gap: 4px; }
+.solo-row { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); padding: 4px 0 4px 8px; }
+.stepper.big .step { width: 56px; height: 56px; }
+.stepper.big .val { font-size: 34px; min-width: 2.2ch; }
+.stepper.big.muted .val { font-size: 30px; }
+.solo .cta { margin-top: 8px; width: min(100%, 340px); }
+
+/* Kampf */
+.fight { display: flex; flex-direction: column; gap: 10px; padding-top: 4px; }
+.fight-top { display: flex; align-items: center; justify-content: space-between; }
+.fight-title { color: var(--faint); letter-spacing: .12em; font-size: 14px; text-transform: uppercase; }
+.side { border: 1px solid var(--line); border-radius: 16px; padding: 10px 12px; display: grid; gap: 6px; }
+.side-head { display: flex; align-items: center; justify-content: space-between; }
+.who-static { display: inline-flex; align-items: center; gap: 8px; font-size: 17px; }
+.lbl-ico { width: 18px; height: 18px; color: var(--dim); }
+.side-total { font-size: 34px; font-weight: 300; }
+.hero .side-total { color: var(--accent); }
+.monster .side-total { color: var(--bad); }
+.helpers { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.frow { display: flex; align-items: center; justify-content: space-between; }
+.mon { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--line); }
+.add-mon { justify-self: start; padding-left: 4px; }
+.add-mon .ico { width: 16px; height: 16px; }
+.verdict { display: flex; align-items: baseline; justify-content: center; gap: 10px; padding: 2px 0; }
+.verdict-num { font-size: 44px; font-weight: 300; }
+.verdict-text { font-size: 15px; }
+.verdict.good { color: var(--good); }
+.verdict.bad { color: var(--bad); }
+.fight-actions { display: flex; justify-content: space-between; align-items: center; padding: 4px 0 8px; }
+.fight-actions .text-btn { color: var(--dim); }

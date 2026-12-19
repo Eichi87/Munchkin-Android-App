@@ -1,22 +1,35 @@
 'use strict';
-const VERSION = '0.2.1';
+const VERSION = '0.3.0';
 const STORE_KEY = 'munchkin.v1';
 
-/* ---------- Spielregeln (Munchkin Grundspiel) ---------- */
+/* ---------- Regeln ---------- */
 const COLORS = ['#e8b04b', '#4fb3bf', '#d46a8c', '#8f7ad6', '#8fbf4f', '#d9824b'];
 const maxLevel = () => (state.settings.epic ? 20 : 10);
+const clampLevel = v => Math.min(maxLevel(), Math.max(1, v));
+const clampBonus = v => Math.max(-20, Math.min(99, v));
 
 /* ---------- Zustand (lokal gespeichert) ---------- */
-const defaults = { settings: { wakeLock: true, epic: false }, players: [] };
+// mode: 'table' = ein Gerät für alle, 'solo' = jeder trackt sich selbst auf dem eigenen Handy
+const defaults = {
+  settings: { wakeLock: true, epic: false, mode: 'table' },
+  players: [],
+  solo: { id: 'me', name: 'Ich', color: '#e8b04b', level: 1, gear: 0 },
+  fight: null,
+};
 function load() {
   try {
     const s = JSON.parse(localStorage.getItem(STORE_KEY)) || {};
-    return { settings: { ...defaults.settings, ...s.settings }, players: Array.isArray(s.players) ? s.players : [] };
+    return {
+      settings: { ...defaults.settings, ...s.settings },
+      players: Array.isArray(s.players) ? s.players : [],
+      solo: { ...defaults.solo, ...s.solo },
+      fight: s.fight || null,
+    };
   } catch { return structuredClone(defaults); }
 }
 const state = load();
 function save() { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
-const byId = id => state.players.find(p => p.id === id);
+const byId = id => (id === 'me' ? state.solo : state.players.find(p => p.id === id));
 const power = p => p.level + p.gear;
 const buzz = () => navigator.vibrate?.(8);
 
@@ -24,10 +37,26 @@ const buzz = () => navigator.vibrate?.(8);
 const $ = sel => document.querySelector(sel);
 const icon = (name, cls = '') => `<svg class="${cls}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const signed = n => (n > 0 ? `+${n}` : `${n}`);
+const stepper = (act, value, label, ico, cls = '') => `
+  <div class="stepper ${cls}" aria-label="${label}">
+    ${ico ? `<span class="lbl">${icon(ico)}</span>` : ''}
+    <button class="step" data-act="${act}" data-d="-1" aria-label="${label} runter">${icon('minus')}</button>
+    <span class="val">${value}</span>
+    <button class="step" data-act="${act}" data-d="1" aria-label="${label} hoch">${icon('plus')}</button>
+  </div>`;
 
-/* ---------- Ansicht ---------- */
+/* ---------- Ansichten ---------- */
 const view = $('#view');
 function render() {
+  const mode = state.fight ? 'fight' : state.settings.mode;
+  document.body.dataset.view = mode;
+  if (mode === 'fight') return renderFight();
+  if (mode === 'solo') return renderSolo();
+  renderTable();
+}
+
+function renderTable() {
   if (!state.players.length) {
     view.innerHTML = `
       <section class="empty">
@@ -37,47 +66,153 @@ function render() {
     return;
   }
   const max = maxLevel();
-  view.innerHTML = state.players.map(p => {
-    const won = p.level >= max;
-    return `
-    <article class="card${won ? ' winner' : ''}" data-id="${p.id}">
+  view.innerHTML = state.players.map(p => `
+    <article class="card${p.level >= max ? ' winner' : ''}" data-id="${p.id}">
       <div class="card-head">
         <button class="who" data-act="edit" aria-label="${esc(p.name)} bearbeiten">
           <span class="dot" style="background:${p.color}"></span>
           <span class="name">${esc(p.name)}</span>
-          ${won ? icon('crown', 'crown') : ''}
+          ${p.level >= max ? icon('crown', 'crown') : ''}
         </button>
+        <button class="fight-btn" data-act="fight" aria-label="Kampf für ${esc(p.name)}">${icon('sword')}</button>
       </div>
       <div class="card-body">
-        <div class="stepper" aria-label="Stufe">
-          <span class="lbl">${icon('level')}</span>
-          <button class="step" data-act="level" data-d="-1" aria-label="Stufe runter">${icon('minus')}</button>
-          <span class="val">${p.level}</span>
-          <button class="step" data-act="level" data-d="1" aria-label="Stufe hoch">${icon('plus')}</button>
-        </div>
-        <div class="stepper" aria-label="Ausrüstung">
-          <span class="lbl">${icon('gear')}</span>
-          <button class="step" data-act="gear" data-d="-1" aria-label="Ausrüstung runter">${icon('minus')}</button>
-          <span class="val small-val">${p.gear}</span>
-          <button class="step" data-act="gear" data-d="1" aria-label="Ausrüstung hoch">${icon('plus')}</button>
-        </div>
-        <div class="power" aria-label="Kampfstärke ${power(p)}">${icon('power')}<span class="num">${power(p)}</span></div>
+        ${stepper('level', p.level, 'Stufe', 'level')}
+        ${stepper('gear', p.gear, 'Ausrüstung', 'gear', 'muted')}
+        <div class="power" aria-label="Gesamtstärke ${power(p)}">${icon('power')}<span class="num">${power(p)}</span></div>
       </div>
-    </article>`;
-  }).join('');
+    </article>`).join('');
 }
 
+function renderSolo() {
+  const p = state.solo;
+  const won = p.level >= maxLevel();
+  view.innerHTML = `
+    <section class="solo${won ? ' winner' : ''}" data-id="me">
+      <button class="solo-name" data-act="edit">${esc(p.name)} ${won ? icon('crown', 'crown') : ''}</button>
+      <div class="solo-power" aria-label="Gesamtstärke ${power(p)}">
+        <span class="num">${power(p)}</span>
+        <span class="cap">${icon('power')} Gesamtstärke</span>
+      </div>
+      <div class="solo-rows">
+        <div class="solo-row"><span class="cap">${icon('level')} Stufe</span>${stepper('level', p.level, 'Stufe', '', 'big')}</div>
+        <div class="solo-row"><span class="cap">${icon('gear')} Ausrüstung</span>${stepper('gear', p.gear, 'Ausrüstung', '', 'big muted')}</div>
+      </div>
+      <button class="cta" data-act="fight">${icon('sword')} Kampf</button>
+    </section>`;
+}
+
+/* ---------- Kampf ---------- */
+function startFight(pid) {
+  state.fight = { pid, helper: null, helperPower: 0, bonus: 0, monsters: [{ level: 1, bonus: 0 }] };
+  save(); render();
+}
+function fightSums(f) {
+  const hero = byId(f.pid);
+  const helper = f.helper ? byId(f.helper) : null;
+  const heroSide = power(hero) + (helper ? power(helper) : f.helperPower) + f.bonus;
+  const monsterSide = f.monsters.reduce((s, m) => s + m.level + m.bonus, 0);
+  return { hero, helper, heroSide, monsterSide, diff: heroSide - monsterSide };
+}
+function renderFight() {
+  const f = state.fight;
+  const { hero, heroSide, monsterSide, diff } = fightSums(f);
+  if (!hero) { state.fight = null; save(); return render(); }
+  // Gleichstand gewinnt das Monster.
+  const wins = diff > 0;
+  const others = state.settings.mode === 'table' ? state.players.filter(p => p.id !== f.pid) : [];
+  const helperUi = state.settings.mode === 'table'
+    ? (others.length ? `<div class="helpers">${icon('helper', 'lbl-ico')}${others.map(p => `
+        <button class="chip" data-act="helper" data-pid="${p.id}" aria-pressed="${f.helper === p.id}">
+          <span class="dot" style="background:${p.color}"></span>${esc(p.name)} <span class="dim">${power(p)}</span>
+        </button>`).join('')}</div>` : '')
+    : `<div class="frow"><span class="cap">${icon('helper')} Helfer</span>${stepper('helperPower', f.helperPower, 'Helfer-Stärke', '')}</div>`;
+
+  view.innerHTML = `
+    <section class="fight">
+      <div class="fight-top">
+        <button class="icon-btn" data-act="fight-close" aria-label="Kampf abbrechen">${icon('close')}</button>
+        <span class="fight-title">Kampf</span>
+        <span style="width:48px"></span>
+      </div>
+
+      <div class="side hero">
+        <div class="side-head">
+          <span class="who-static"><span class="dot" style="background:${hero.color}"></span>${esc(hero.name)} <span class="dim">${power(hero)}</span></span>
+          <span class="side-total">${heroSide}</span>
+        </div>
+        ${helperUi}
+        <div class="frow"><span class="cap">${icon('power')} Bonus</span>${stepper('bonus', signed(f.bonus), 'Bonus', '')}</div>
+      </div>
+
+      <div class="verdict ${wins ? 'good' : 'bad'}" role="status">
+        <span class="verdict-num">${signed(diff)}</span>
+        <span class="verdict-text">${wins ? 'gewinnt' : diff === 0 ? 'Gleichstand: Monster gewinnt' : 'zu schwach'}</span>
+      </div>
+
+      <div class="side monster">
+        <div class="side-head">
+          <span class="who-static">${icon('monster', 'lbl-ico')} Monster</span>
+          <span class="side-total">${monsterSide}</span>
+        </div>
+        ${f.monsters.map((m, i) => `
+          <div class="mon" data-mi="${i}">
+            ${stepper('mlevel', m.level, 'Monsterstufe', 'level')}
+            ${stepper('mbonus', signed(m.bonus), 'Monsterbonus', 'power', 'muted')}
+            ${f.monsters.length > 1 ? `<button class="step" data-act="mremove" aria-label="Monster entfernen">${icon('close')}</button>` : ''}
+          </div>`).join('')}
+        <button class="text-btn add-mon" data-act="madd">${icon('plus', 'ico')} Monster</button>
+      </div>
+
+      <div class="fight-actions">
+        <button class="text-btn" data-act="flee">Weglaufen</button>
+        <button class="cta ${wins ? '' : 'off'}" data-act="win">${icon('crown')} Besiegt +${f.monsters.length}</button>
+      </div>
+    </section>`;
+}
+
+function endFight(won) {
+  const f = state.fight;
+  const hero = byId(f.pid);
+  const before = hero.level;
+  if (won) hero.level = clampLevel(hero.level + f.monsters.length);
+  const undoFight = structuredClone(f);
+  state.fight = null;
+  save(); render();
+  const msg = won ? `${hero.name}: Stufe ${before} → ${hero.level}` : 'Kampf beendet';
+  toast(msg, () => { hero.level = before; state.fight = undoFight; save(); render(); });
+}
+
+/* ---------- Eingaben ---------- */
 view.addEventListener('click', e => {
   const el = e.target.closest('[data-act]');
   if (!el) return;
   const act = el.dataset.act;
-  if (act === 'add') return addPlayer();
-  const p = byId(el.closest('.card')?.dataset.id);
-  if (!p) return;
   const d = Number(el.dataset.d);
-  if (act === 'level') p.level = Math.min(maxLevel(), Math.max(1, p.level + d));
-  else if (act === 'gear') p.gear = Math.max(-20, Math.min(99, p.gear + d));
+  const f = state.fight;
+
+  if (act === 'add') return addPlayer();
+  if (f) {
+    const m = f.monsters[Number(el.closest('.mon')?.dataset.mi)];
+    if (act === 'fight-close') { state.fight = null; }
+    else if (act === 'helper') { f.helper = f.helper === el.dataset.pid ? null : el.dataset.pid; }
+    else if (act === 'helperPower') { f.helperPower = Math.max(0, Math.min(99, f.helperPower + d)); }
+    else if (act === 'bonus') { f.bonus = clampBonus(f.bonus + d); }
+    else if (act === 'mlevel') { m.level = Math.max(1, Math.min(99, m.level + d)); }
+    else if (act === 'mbonus') { m.bonus = clampBonus(m.bonus + d); }
+    else if (act === 'madd') { f.monsters.push({ level: 1, bonus: 0 }); }
+    else if (act === 'mremove') { f.monsters.splice(Number(el.closest('.mon').dataset.mi), 1); }
+    else if (act === 'win') { buzz(); return endFight(true); }
+    else if (act === 'flee') { return endFight(false); }
+    buzz(); save(); return render();
+  }
+
+  const p = byId(el.closest('[data-id]')?.dataset.id);
+  if (!p) return;
+  if (act === 'level') p.level = clampLevel(p.level + d);
+  else if (act === 'gear') p.gear = clampBonus(p.gear + d);
   else if (act === 'edit') return openEdit(p);
+  else if (act === 'fight') return startFight(p.id);
   buzz(); save(); render();
 });
 
@@ -102,6 +237,7 @@ let editing = null;
 function openEdit(p, isNew = false) {
   editing = p;
   editName.value = p.name;
+  $('#edit-delete').hidden = p.id === 'me';
   editDlg.showModal();
   if (isNew) { editName.select(); } else { editName.blur(); }
 }
@@ -112,7 +248,7 @@ editName.addEventListener('input', () => {
 });
 editDlg.addEventListener('close', () => { editing = null; });
 $('#edit-delete').addEventListener('click', () => {
-  if (!editing) return;
+  if (!editing || editing.id === 'me') return;
   const idx = state.players.indexOf(editing);
   const removed = editing;
   state.players.splice(idx, 1);
@@ -163,21 +299,36 @@ document.addEventListener('visibilitychange', applyWakeLock);
 const setDlg = $('#settings');
 const optWake = $('#opt-wake');
 const optEpic = $('#opt-epic');
+const modeChips = $('#opt-mode');
+function renderModeChips() {
+  modeChips.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c.dataset.mode === state.settings.mode));
+}
+modeChips.addEventListener('click', e => {
+  const c = e.target.closest('.chip');
+  if (!c) return;
+  state.settings.mode = c.dataset.mode;
+  state.fight = null;
+  toastEl.hidden = true; toastUndo = null;
+  buzz(); save(); renderModeChips(); render();
+});
 $('#version').textContent = VERSION;
 $('#btn-add').addEventListener('click', addPlayer);
 $('#btn-settings').addEventListener('click', () => {
   optWake.checked = state.settings.wakeLock;
   optEpic.checked = state.settings.epic;
+  renderModeChips();
   setDlg.showModal();
 });
 optWake.addEventListener('change', () => { state.settings.wakeLock = optWake.checked; save(); applyWakeLock(); });
 optEpic.addEventListener('change', () => { state.settings.epic = optEpic.checked; save(); render(); });
 $('#btn-newgame').addEventListener('click', () => {
-  const backup = state.players.map(p => ({ ...p }));
-  state.players.forEach(p => { p.level = 1; p.gear = 0; });
+  const backup = structuredClone({ players: state.players, solo: state.solo, fight: state.fight });
+  [...state.players, state.solo].forEach(p => { p.level = 1; p.gear = 0; });
+  state.fight = null;
   save(); render(); setDlg.close();
-  toast('Neues Spiel gestartet', () => { state.players = backup; save(); render(); });
+  toast('Neues Spiel gestartet', () => { Object.assign(state, backup); save(); render(); });
 });
+
 
 /* ---------- Start ---------- */
 render();

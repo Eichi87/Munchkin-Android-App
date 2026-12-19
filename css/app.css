@@ -43,7 +43,6 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 /* Spielerkarte */
 #view { padding: 0 10px 24px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .card { border: 1px solid var(--line); border-radius: 16px; padding: 8px 10px 10px; min-width: 0; }
-.card.winner { border-color: var(--accent); }
 .card-head { display: flex; align-items: center; gap: 8px; min-height: 40px; }
 .who { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; text-align: left; min-height: 40px; }
 .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
@@ -99,18 +98,40 @@ body[data-view="fight"] .bar { display: none; }
 .cta:active { background: #0f0b03; }
 .cta.off { border-color: var(--faint); color: var(--dim); }
 
-/* Solo */
-.solo { display: flex; flex-direction: column; align-items: center; gap: 18px; padding-top: 4vh; }
-.solo-name { font-size: 18px; color: var(--dim); min-height: 44px; display: inline-flex; align-items: center; gap: 8px; }
-.solo-power { display: flex; flex-direction: column; align-items: center; }
-.solo-power .num { font-size: 120px; line-height: 1; font-weight: 200; color: var(--accent); }
-.solo.winner .solo-power .num { text-shadow: 0 0 24px rgba(232,176,75,.25); }
-.solo-rows { width: min(100%, 340px); display: grid; gap: 4px; }
-.solo-row { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); padding: 4px 0 4px 8px; }
+/* Solo: Handy liegt auf dem Tisch, Werte für alle lesbar */
+.solo { display: flex; flex-direction: column; min-height: calc(100dvh - 56px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); padding-bottom: 8px; }
+.mirror { transform: rotate(180deg); opacity: .75; padding-bottom: 8px; border-bottom: 1px dashed var(--line); margin-bottom: 8px; }
+.mine { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+.stats { display: grid; grid-template-columns: 1fr 1fr; }
+.stat { display: flex; flex-direction: column; align-items: center; }
+.stat .num { font-size: min(28vw, 130px); line-height: 1; font-weight: 200; }
+.stat.pow .num { color: var(--accent); }
+.mirror .stat .num { font-size: min(22vw, 100px); }
+.warn-line, .won-line { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 8px; font-size: 15px; }
+.warn-line { color: var(--bad); }
+.won-line { color: var(--accent); }
+.warn-line svg, .won-line svg { width: 18px; height: 18px; }
+.solo.warn .stat.lvl .num { color: var(--bad); }
+.solo.warn.flash .stat.lvl .num { animation: alarm 0.6s ease-in-out 4; }
+.solo.won .stat.lvl .num { color: var(--accent); }
+.solo-rows { width: min(100%, 360px); margin: 0 auto; display: grid; }
+.solo-row { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); padding-left: 8px; }
 .stepper.big .step { width: 56px; height: 56px; }
-.stepper.big .val { font-size: 34px; min-width: 2.2ch; }
-.stepper.big.muted .val { font-size: 30px; }
-.solo .cta { margin-top: 8px; width: min(100%, 340px); }
+.stepper.big .val { font-size: 30px; min-width: 2.2ch; }
+.stepper.big.muted .val { font-size: 26px; }
+.solo-foot { width: min(100%, 360px); margin: 12px auto 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.solo-name { color: var(--dim); min-height: 48px; padding: 0 8px; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.solo-foot .cta { flex: 1; max-width: 200px; }
+
+/* Warnung bei Stufe 9 (19): roter Rahmen, kurzes Aufleuchten, danach ruhig (spart Akku) */
+.card.warn { border-color: var(--bad); }
+.card.warn .stepper:first-child .val { color: var(--bad); }
+.card.warn.flash { animation: alarm 0.6s ease-in-out 4; }
+.card.won { border-color: var(--accent); }
+.warn-badge { display: inline-flex; align-items: center; gap: 4px; color: var(--bad); font-size: 13px; border: 1px solid var(--bad); border-radius: 999px; padding: 2px 8px 2px 6px; }
+.warn-badge svg { width: 14px; height: 14px; }
+@keyframes alarm { 50% { opacity: .2; } }
+@media (prefers-reduced-motion: reduce) { .flash, .flash .num { animation: none !important; } }
 
 /* Kampf */
 .fight { display: flex; flex-direction: column; gap: 10px; padding-top: 4px; }

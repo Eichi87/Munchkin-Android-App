@@ -1,17 +1,21 @@
 'use strict';
-const VERSION = '0.3.0';
+const VERSION = '0.3.1';
 const STORE_KEY = 'munchkin.v1';
 
 /* ---------- Regeln ---------- */
 const COLORS = ['#e8b04b', '#4fb3bf', '#d46a8c', '#8f7ad6', '#8fbf4f', '#d9824b'];
 const maxLevel = () => (state.settings.epic ? 20 : 10);
+// 'won' = Siegstufe erreicht, 'warn' = eine Stufe davor (9 bzw. 19)
+// Spieler, dessen Warnstufe gerade erreicht wurde: nur dann einmal aufleuchten
+let flashId = null;
+const levelState = p => (p.level >= maxLevel() ? 'won' : p.level === maxLevel() - 1 ? 'warn' : '');
 const clampLevel = v => Math.min(maxLevel(), Math.max(1, v));
 const clampBonus = v => Math.max(-20, Math.min(99, v));
 
 /* ---------- Zustand (lokal gespeichert) ---------- */
 // mode: 'table' = ein Gerät für alle, 'solo' = jeder trackt sich selbst auf dem eigenen Handy
 const defaults = {
-  settings: { wakeLock: true, epic: false, mode: 'table' },
+  settings: { wakeLock: true, epic: false, mode: 'table', mirror: true },
   players: [],
   solo: { id: 'me', name: 'Ich', color: '#e8b04b', level: 1, gear: 0 },
   fight: null,
@@ -49,6 +53,10 @@ const stepper = (act, value, label, ico, cls = '') => `
 /* ---------- Ansichten ---------- */
 const view = $('#view');
 function render() {
+  renderView();
+  flashId = null;
+}
+function renderView() {
   const mode = state.fight ? 'fight' : state.settings.mode;
   document.body.dataset.view = mode;
   if (mode === 'fight') return renderFight();
@@ -65,14 +73,16 @@ function renderTable() {
       </section>`;
     return;
   }
-  const max = maxLevel();
-  view.innerHTML = state.players.map(p => `
-    <article class="card${p.level >= max ? ' winner' : ''}" data-id="${p.id}">
+  view.innerHTML = state.players.map(p => {
+    const ls = levelState(p);
+    return `
+    <article class="card ${ls}${flashId === p.id ? ' flash' : ''}" data-id="${p.id}">
       <div class="card-head">
         <button class="who" data-act="edit" aria-label="${esc(p.name)} bearbeiten">
           <span class="dot" style="background:${p.color}"></span>
           <span class="name">${esc(p.name)}</span>
-          ${p.level >= max ? icon('crown', 'crown') : ''}
+          ${ls === 'won' ? icon('crown', 'crown') : ''}
+          ${ls === 'warn' ? `<span class="warn-badge">${icon('alert')} noch 1</span>` : ''}
         </button>
         <button class="fight-btn" data-act="fight" aria-label="Kampf für ${esc(p.name)}">${icon('sword')}</button>
       </div>
@@ -81,24 +91,32 @@ function renderTable() {
         ${stepper('gear', p.gear, 'Ausrüstung', 'gear', 'muted')}
         <div class="power" aria-label="Gesamtstärke ${power(p)}">${icon('power')}<span class="num">${power(p)}</span></div>
       </div>
-    </article>`).join('');
+    </article>`;
+  }).join('');
 }
 
 function renderSolo() {
   const p = state.solo;
-  const won = p.level >= maxLevel();
+  const ls = levelState(p);
+  const stats = `
+    <div class="stats">
+      <div class="stat lvl"><span class="num">${p.level}</span><span class="cap">${icon('level')} Stufe</span></div>
+      <div class="stat pow"><span class="num">${power(p)}</span><span class="cap">${icon('power')} Stärke</span></div>
+    </div>
+    ${ls === 'warn' ? `<div class="warn-line">${icon('alert')} Noch 1 Stufe zum Sieg</div>` : ''}
+    ${ls === 'won' ? `<div class="won-line">${icon('crown')} Gewonnen</div>` : ''}`;
   view.innerHTML = `
-    <section class="solo${won ? ' winner' : ''}" data-id="me">
-      <button class="solo-name" data-act="edit">${esc(p.name)} ${won ? icon('crown', 'crown') : ''}</button>
-      <div class="solo-power" aria-label="Gesamtstärke ${power(p)}">
-        <span class="num">${power(p)}</span>
-        <span class="cap">${icon('power')} Gesamtstärke</span>
-      </div>
+    <section class="solo ${ls}${flashId === 'me' ? ' flash' : ''}" data-id="me">
+      ${state.settings.mirror ? `<div class="mirror" aria-hidden="true">${stats}</div>` : ''}
+      <div class="mine">${stats}</div>
       <div class="solo-rows">
         <div class="solo-row"><span class="cap">${icon('level')} Stufe</span>${stepper('level', p.level, 'Stufe', '', 'big')}</div>
         <div class="solo-row"><span class="cap">${icon('gear')} Ausrüstung</span>${stepper('gear', p.gear, 'Ausrüstung', '', 'big muted')}</div>
       </div>
-      <button class="cta" data-act="fight">${icon('sword')} Kampf</button>
+      <div class="solo-foot">
+        <button class="solo-name" data-act="edit">${esc(p.name)}</button>
+        <button class="cta" data-act="fight">${icon('sword')} Kampf</button>
+      </div>
     </section>`;
 }
 
@@ -176,6 +194,7 @@ function endFight(won) {
   const hero = byId(f.pid);
   const before = hero.level;
   if (won) hero.level = clampLevel(hero.level + f.monsters.length);
+  if (levelState(hero) === 'warn' && hero.level > before) { flashId = hero.id; navigator.vibrate?.([60, 60, 60]); }
   const undoFight = structuredClone(f);
   state.fight = null;
   save(); render();
@@ -209,7 +228,10 @@ view.addEventListener('click', e => {
 
   const p = byId(el.closest('[data-id]')?.dataset.id);
   if (!p) return;
-  if (act === 'level') p.level = clampLevel(p.level + d);
+  if (act === 'level') {
+    p.level = clampLevel(p.level + d);
+    if (levelState(p) === 'warn' && d > 0) { flashId = p.id; navigator.vibrate?.([60, 60, 60]); }
+  }
   else if (act === 'gear') p.gear = clampBonus(p.gear + d);
   else if (act === 'edit') return openEdit(p);
   else if (act === 'fight') return startFight(p.id);
@@ -299,6 +321,7 @@ document.addEventListener('visibilitychange', applyWakeLock);
 const setDlg = $('#settings');
 const optWake = $('#opt-wake');
 const optEpic = $('#opt-epic');
+const optMirror = $('#opt-mirror');
 const modeChips = $('#opt-mode');
 function renderModeChips() {
   modeChips.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c.dataset.mode === state.settings.mode));
@@ -316,10 +339,12 @@ $('#btn-add').addEventListener('click', addPlayer);
 $('#btn-settings').addEventListener('click', () => {
   optWake.checked = state.settings.wakeLock;
   optEpic.checked = state.settings.epic;
+  optMirror.checked = state.settings.mirror;
   renderModeChips();
   setDlg.showModal();
 });
 optWake.addEventListener('change', () => { state.settings.wakeLock = optWake.checked; save(); applyWakeLock(); });
+optMirror.addEventListener('change', () => { state.settings.mirror = optMirror.checked; save(); render(); });
 optEpic.addEventListener('change', () => { state.settings.epic = optEpic.checked; save(); render(); });
 $('#btn-newgame').addEventListener('click', () => {
   const backup = structuredClone({ players: state.players, solo: state.solo, fight: state.fight });

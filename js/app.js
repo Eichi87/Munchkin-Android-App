@@ -1,23 +1,8 @@
 'use strict';
-const VERSION = '0.2.0';
+const VERSION = '0.2.1';
 const STORE_KEY = 'munchkin.v1';
 
 /* ---------- Spielregeln (Munchkin Grundspiel) ---------- */
-const RACES = [
-  { id: 'elf', name: 'Elf' },
-  { id: 'dwarf', name: 'Zwerg' },
-  { id: 'halfling', name: 'Halbling' },
-];
-const CLASSES = [
-  { id: 'warrior', name: 'Krieger' },
-  { id: 'wizard', name: 'Zauberer' },
-  { id: 'thief', name: 'Dieb' },
-  { id: 'cleric', name: 'Kleriker' },
-];
-const GENDERS = [
-  { id: 'm', name: 'Männlich', icon: 'male' },
-  { id: 'f', name: 'Weiblich', icon: 'female' },
-];
 const COLORS = ['#e8b04b', '#4fb3bf', '#d46a8c', '#8f7ad6', '#8fbf4f', '#d9824b'];
 const maxLevel = () => (state.settings.epic ? 20 : 10);
 
@@ -54,9 +39,6 @@ function render() {
   const max = maxLevel();
   view.innerHTML = state.players.map(p => {
     const won = p.level >= max;
-    const races = p.races.length ? p.races : ['human'];
-    const traitIcons = [...races, ...p.classes].map(t => icon(t)).join('');
-    const g = GENDERS.find(x => x.id === p.gender) || GENDERS[0];
     return `
     <article class="card${won ? ' winner' : ''}" data-id="${p.id}">
       <div class="card-head">
@@ -65,15 +47,13 @@ function render() {
           <span class="name">${esc(p.name)}</span>
           ${won ? icon('crown', 'crown') : ''}
         </button>
-        <span class="traits" data-act="edit">${traitIcons}</span>
-        <button class="gender-btn" data-act="gender" aria-label="Geschlecht: ${g.name}, tippen zum Wechseln">${icon(g.icon)}</button>
       </div>
       <div class="card-body">
-        <div class="stepper" aria-label="Level">
+        <div class="stepper" aria-label="Stufe">
           <span class="lbl">${icon('level')}</span>
-          <button class="step" data-act="level" data-d="-1" aria-label="Level runter">${icon('minus')}</button>
+          <button class="step" data-act="level" data-d="-1" aria-label="Stufe runter">${icon('minus')}</button>
           <span class="val">${p.level}</span>
-          <button class="step" data-act="level" data-d="1" aria-label="Level hoch">${icon('plus')}</button>
+          <button class="step" data-act="level" data-d="1" aria-label="Stufe hoch">${icon('plus')}</button>
         </div>
         <div class="stepper" aria-label="Ausrüstung">
           <span class="lbl">${icon('gear')}</span>
@@ -97,7 +77,6 @@ view.addEventListener('click', e => {
   const d = Number(el.dataset.d);
   if (act === 'level') p.level = Math.min(maxLevel(), Math.max(1, p.level + d));
   else if (act === 'gear') p.gear = Math.max(-20, Math.min(99, p.gear + d));
-  else if (act === 'gender') p.gender = p.gender === 'm' ? 'f' : 'm';
   else if (act === 'edit') return openEdit(p);
   buzz(); save(); render();
 });
@@ -109,7 +88,7 @@ function addPlayer() {
     id: Math.random().toString(36).slice(2, 9),
     name: `Spieler ${state.players.length + 1}`,
     color: COLORS.find(c => !used.has(c)) || COLORS[state.players.length % COLORS.length],
-    gender: 'm', races: [], classes: [], level: 1, gear: 0,
+    level: 1, gear: 0,
   };
   state.players.push(p);
   save(); render();
@@ -120,36 +99,12 @@ const editDlg = $('#edit');
 const editName = $('#edit-name');
 let editing = null;
 
-function chipHtml(list, selected, iconFor = x => x.id) {
-  return list.map(x => `<button type="button" class="chip" data-id="${x.id}" aria-pressed="${selected.includes(x.id)}">${icon(iconFor(x))}${x.name}</button>`).join('');
-}
-function renderEditChips() {
-  $('#edit-gender').innerHTML = chipHtml(GENDERS, [editing.gender], x => x.icon);
-  $('#edit-races').innerHTML = chipHtml(RACES, editing.races);
-  $('#edit-classes').innerHTML = chipHtml(CLASSES, editing.classes);
-}
 function openEdit(p, isNew = false) {
   editing = p;
   editName.value = p.name;
-  renderEditChips();
   editDlg.showModal();
   if (isNew) { editName.select(); } else { editName.blur(); }
 }
-// Bis zu zwei Rassen/Klassen (Halbblut, Super-Munchkin); bei einer dritten fliegt die älteste raus.
-function toggleIn(arr, id) {
-  const i = arr.indexOf(id);
-  if (i >= 0) arr.splice(i, 1);
-  else { arr.push(id); if (arr.length > 2) arr.shift(); }
-}
-editDlg.addEventListener('click', e => {
-  const chip = e.target.closest('.chip');
-  if (!chip || !editing) return;
-  const group = chip.parentElement.id;
-  if (group === 'edit-gender') editing.gender = chip.dataset.id;
-  if (group === 'edit-races') toggleIn(editing.races, chip.dataset.id);
-  if (group === 'edit-classes') toggleIn(editing.classes, chip.dataset.id);
-  buzz(); renderEditChips(); save(); render();
-});
 editName.addEventListener('input', () => {
   if (!editing) return;
   editing.name = editName.value.trim() || 'Spieler';

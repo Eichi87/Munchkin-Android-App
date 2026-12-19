@@ -1,3 +1,5 @@
+/* Schrift: New Rocker (SIL Open Font License, siehe fonts/OFL.txt), lokal für Offline */
+@font-face { font-family: "Rocker"; src: url("../fonts/NewRocker.woff2") format("woff2"); font-display: swap; }
 /* OLED-first: reines Schwarz, wenige gedimmte Akzente, keine Daueranimationen. */
 :root {
   --bg: #000;
@@ -9,6 +11,7 @@
   --good: #5fbf6a;
   --bad: #d9534f;
   --tap: 48px;
+  --display: "Rocker", Georgia, serif;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--fg); }
@@ -100,13 +103,11 @@ body[data-view="fight"] .bar { display: none; }
 
 /* Solo: Handy liegt auf dem Tisch, Werte für alle lesbar */
 .solo { display: flex; flex-direction: column; min-height: calc(100dvh - 56px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); padding-bottom: 8px; }
-.mirror { transform: rotate(180deg); opacity: .75; padding-bottom: 8px; border-bottom: 1px dashed var(--line); margin-bottom: 8px; }
 .mine { flex: 1; display: flex; flex-direction: column; justify-content: center; }
 .stats { display: grid; grid-template-columns: 1fr 1fr; }
 .stat { display: flex; flex-direction: column; align-items: center; }
-.stat .num { font-size: min(28vw, 130px); line-height: 1; font-weight: 200; }
+.stat .num { font-size: min(42vw, 220px); line-height: 1; }
 .stat.pow .num { color: var(--accent); }
-.mirror .stat .num { font-size: min(22vw, 100px); }
 .warn-line, .won-line { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 8px; font-size: 15px; }
 .warn-line { color: var(--bad); }
 .won-line { color: var(--accent); }
@@ -156,3 +157,22 @@ body[data-view="fight"] .bar { display: none; }
 .verdict.bad { color: var(--bad); }
 .fight-actions { display: flex; justify-content: space-between; align-items: center; padding: 4px 0 8px; }
 .fight-actions .text-btn { color: var(--dim); }
+
+/* Munchkin-Schrift für Zahlen, Namen und Titel; kleine Beschriftungen bleiben schlicht */
+.brand, .name, .val, .num, .side-total, .verdict-num, .verdict-text, .fight-title, .solo-name,
+.who-static, .cta, .text-btn, .name-input, dialog h2, .empty div, .warn-line, .won-line, .chip, .warn-badge {
+  font-family: var(--display); font-weight: 400; letter-spacing: .02em;
+}
+.brand { color: var(--dim); font-size: 20px; text-transform: none; letter-spacing: .04em; }
+.fight-title { font-size: 20px; text-transform: none; color: var(--dim); }
+dialog h2 { text-transform: none; font-size: 20px; }
+.name { font-size: 20px; }
+.val { font-size: 30px; }
+.muted .val { font-size: 24px; }
+.power .num { font-size: 38px; }
+.side-total { font-size: 40px; }
+.verdict-num { font-size: 52px; }
+.verdict-text { font-size: 18px; }
+.stepper.big .val { font-size: 36px; }
+.stepper.big.muted .val { font-size: 30px; }
+.warn-line, .won-line { font-size: 18px; }

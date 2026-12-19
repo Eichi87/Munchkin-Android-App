@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '0.3.1';
+const VERSION = '0.4.0';
 const STORE_KEY = 'munchkin.v1';
 
 /* ---------- Regeln ---------- */
@@ -15,7 +15,7 @@ const clampBonus = v => Math.max(-20, Math.min(99, v));
 /* ---------- Zustand (lokal gespeichert) ---------- */
 // mode: 'table' = ein Gerät für alle, 'solo' = jeder trackt sich selbst auf dem eigenen Handy
 const defaults = {
-  settings: { wakeLock: true, epic: false, mode: 'table', mirror: true },
+  settings: { wakeLock: true, epic: false, mode: 'table' },
   players: [],
   solo: { id: 'me', name: 'Ich', color: '#e8b04b', level: 1, gear: 0 },
   fight: null,
@@ -107,7 +107,6 @@ function renderSolo() {
     ${ls === 'won' ? `<div class="won-line">${icon('crown')} Gewonnen</div>` : ''}`;
   view.innerHTML = `
     <section class="solo ${ls}${flashId === 'me' ? ' flash' : ''}" data-id="me">
-      ${state.settings.mirror ? `<div class="mirror" aria-hidden="true">${stats}</div>` : ''}
       <div class="mine">${stats}</div>
       <div class="solo-rows">
         <div class="solo-row"><span class="cap">${icon('level')} Stufe</span>${stepper('level', p.level, 'Stufe', '', 'big')}</div>
@@ -321,7 +320,6 @@ document.addEventListener('visibilitychange', applyWakeLock);
 const setDlg = $('#settings');
 const optWake = $('#opt-wake');
 const optEpic = $('#opt-epic');
-const optMirror = $('#opt-mirror');
 const modeChips = $('#opt-mode');
 function renderModeChips() {
   modeChips.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c.dataset.mode === state.settings.mode));
@@ -339,12 +337,10 @@ $('#btn-add').addEventListener('click', addPlayer);
 $('#btn-settings').addEventListener('click', () => {
   optWake.checked = state.settings.wakeLock;
   optEpic.checked = state.settings.epic;
-  optMirror.checked = state.settings.mirror;
   renderModeChips();
   setDlg.showModal();
 });
 optWake.addEventListener('change', () => { state.settings.wakeLock = optWake.checked; save(); applyWakeLock(); });
-optMirror.addEventListener('change', () => { state.settings.mirror = optMirror.checked; save(); render(); });
 optEpic.addEventListener('change', () => { state.settings.epic = optEpic.checked; save(); render(); });
 $('#btn-newgame').addEventListener('click', () => {
   const backup = structuredClone({ players: state.players, solo: state.solo, fight: state.fight });

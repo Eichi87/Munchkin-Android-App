@@ -10,6 +10,7 @@ Zwei Modi (umschaltbar in den Einstellungen):
 - OLED-first: reines Schwarz, wenige Akzente, Symbole statt Grafiken.
 - PWA: offline nutzbar, auf dem Handy über „Zum Startbildschirm hinzufügen“ installierbar.
 - Reines HTML/CSS/JavaScript, kein Build-Schritt.
+- Schrift: New Rocker (SIL Open Font License, `fonts/OFL.txt`), lokal eingebunden.
 
 ## Lokal starten
 

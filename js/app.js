@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '0.4.0';
+const VERSION = '0.4.1';
 const STORE_KEY = 'munchkin.v1';
 
 /* ---------- Regeln ---------- */
@@ -15,7 +15,7 @@ const clampBonus = v => Math.max(-20, Math.min(99, v));
 /* ---------- Zustand (lokal gespeichert) ---------- */
 // mode: 'table' = ein Gerät für alle, 'solo' = jeder trackt sich selbst auf dem eigenen Handy
 const defaults = {
-  settings: { wakeLock: true, epic: false, mode: 'table' },
+  settings: { wakeLock: true, epic: false, mode: 'solo', modeChosen: false },
   players: [],
   solo: { id: 'me', name: 'Ich', color: '#e8b04b', level: 1, gear: 0 },
   fight: null,
@@ -23,8 +23,11 @@ const defaults = {
 function load() {
   try {
     const s = JSON.parse(localStorage.getItem(STORE_KEY)) || {};
+    const settings = { ...defaults.settings, ...s.settings };
+    // Solo ist Standard, solange niemand den Modus bewusst gewählt hat.
+    if (!settings.modeChosen) settings.mode = 'solo';
     return {
-      settings: { ...defaults.settings, ...s.settings },
+      settings,
       players: Array.isArray(s.players) ? s.players : [],
       solo: { ...defaults.solo, ...s.solo },
       fight: s.fight || null,
@@ -328,6 +331,7 @@ modeChips.addEventListener('click', e => {
   const c = e.target.closest('.chip');
   if (!c) return;
   state.settings.mode = c.dataset.mode;
+  state.settings.modeChosen = true;
   state.fight = null;
   toastEl.hidden = true; toastUndo = null;
   buzz(); save(); renderModeChips(); render();

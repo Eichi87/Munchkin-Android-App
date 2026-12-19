@@ -1,5 +1,5 @@
 // Offline-Cache für die App-Shell. Bei jeder Änderung CACHE hochzählen.
-const CACHE = 'munchkin-v0.1.0';
+const CACHE = 'munchkin-v0.2.0';
 const ASSETS = [
   './', 'index.html', 'css/app.css', 'js/app.js', 'manifest.webmanifest',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png'
@@ -15,5 +15,16 @@ self.addEventListener('activate', e => {
 });
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
-  e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(r => r || fetch(e.request)));
+  // Netz zuerst (immer aktuellste Version), bei Offline aus dem Cache.
+  e.respondWith(
+    fetch(e.request)
+      .then(res => {
+        if (res.ok && new URL(e.request.url).origin === location.origin) {
+          const copy = res.clone();
+          caches.open(CACHE).then(c => c.put(e.request, copy));
+        }
+        return res;
+      })
+      .catch(() => caches.match(e.request, { ignoreSearch: true }))
+  );
 });

@@ -17,7 +17,7 @@ python3 -m http.server 8000
 ## Fahrplan
 
 1. Grundgerüst und GitHub Pages ✓
-2. Charakter-Tracker (Level, Ausrüstung, Geschlecht, Rasse/Klasse)
+2. Charakter-Tracker (Level, Ausrüstung, Geschlecht, Rasse/Klasse) ✓
 3. Kampf-Modus (Spieler + Helfer gegen Monster, Boni/Mali)
 4. Feinschliff und APK (Trusted Web Activity via Bubblewrap)
 

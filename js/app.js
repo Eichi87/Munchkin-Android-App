@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '0.4.2';
+const VERSION = '0.5.0';
 const STORE_KEY = 'munchkin.v1';
 
 /* ---------- Regeln ---------- */
@@ -124,19 +124,21 @@ function renderSolo() {
 
 /* ---------- Kampf ---------- */
 function startFight(pid) {
-  state.fight = { pid, helper: null, helperPower: 0, bonus: 0, monsters: [{ level: 1, bonus: 0 }] };
+  // bonus/monsterBonus gelten für die ganze Seite, heroBonus/helperBonus und m.bonus für einzelne Figuren.
+  state.fight = { pid, helper: null, helperPower: 0, heroBonus: 0, helperBonus: 0, bonus: 0, monsterBonus: 0, monsters: [{ level: 1, bonus: 0 }] };
   save(); render();
 }
 function fightSums(f) {
   const hero = byId(f.pid);
   const helper = f.helper ? byId(f.helper) : null;
-  const heroSide = power(hero) + (helper ? power(helper) : f.helperPower) + f.bonus;
-  const monsterSide = f.monsters.reduce((s, m) => s + m.level + m.bonus, 0);
+  f.heroBonus ??= 0; f.helperBonus ??= 0; f.monsterBonus ??= 0;
+  const heroSide = power(hero) + f.heroBonus + (helper ? power(helper) + f.helperBonus : f.helperPower) + f.bonus;
+  const monsterSide = f.monsters.reduce((s, m) => s + m.level + m.bonus, 0) + f.monsterBonus;
   return { hero, helper, heroSide, monsterSide, diff: heroSide - monsterSide };
 }
 function renderFight() {
   const f = state.fight;
-  const { hero, heroSide, monsterSide, diff } = fightSums(f);
+  const { hero, helper, heroSide, monsterSide, diff } = fightSums(f);
   if (!hero) { state.fight = null; save(); return render(); }
   // Gleichstand gewinnt das Monster.
   const wins = diff > 0;
@@ -147,6 +149,7 @@ function renderFight() {
           <span class="dot" style="background:${p.color}"></span>${esc(p.name)} <span class="dim">${power(p)}</span>
         </button>`).join('')}</div>` : '')
     : `<div class="frow"><span class="cap">${icon('helper')} Helfer</span>${stepper('helperPower', f.helperPower, 'Helfer-Stärke', '')}</div>`;
+  const who = p => `<span class="who-static"><span class="dot" style="background:${p.color}"></span>${esc(p.name)} <span class="dim">${power(p)}</span></span>`;
 
   view.innerHTML = `
     <section class="fight">
@@ -158,11 +161,15 @@ function renderFight() {
 
       <div class="side hero">
         <div class="side-head">
-          <span class="who-static"><span class="dot" style="background:${hero.color}"></span>${esc(hero.name)} <span class="dim">${power(hero)}</span></span>
+          <span class="who-static">${icon('helper', 'lbl-ico')} Munchkins</span>
           <span class="side-total">${heroSide}</span>
         </div>
-        ${helperUi}
-        <div class="frow"><span class="cap">${icon('power')} Bonus</span>${stepper('bonus', signed(f.bonus), 'Bonus', '')}</div>
+        <div class="frow">${who(hero)}${stepper('heroBonus', signed(f.heroBonus), `Bonus ${esc(hero.name)}`, 'power', 'muted')}</div>
+        ${helper ? `<div class="frow">
+            <button class="who-static helper-x" data-act="helper" data-pid="${helper.id}" aria-label="Helfer ${esc(helper.name)} entfernen">${icon('close', 'lbl-ico')}<span class="dot" style="background:${helper.color}"></span>${esc(helper.name)} <span class="dim">${power(helper)}</span></button>
+            ${stepper('helperBonus', signed(f.helperBonus), `Bonus ${esc(helper.name)}`, 'power', 'muted')}
+          </div>` : helperUi}
+        <div class="frow side-bonus"><span class="cap">Bonus für alle</span>${stepper('bonus', signed(f.bonus), 'Bonus für alle Munchkins', 'power', 'muted')}</div>
       </div>
 
       <div class="verdict ${wins ? 'good' : 'bad'}" role="status">
@@ -181,6 +188,7 @@ function renderFight() {
             ${stepper('mbonus', signed(m.bonus), 'Monsterbonus', 'power', 'muted')}
             ${f.monsters.length > 1 ? `<button class="step" data-act="mremove" aria-label="Monster entfernen">${icon('close')}</button>` : ''}
           </div>`).join('')}
+        <div class="frow side-bonus"><span class="cap">Bonus für alle</span>${stepper('monsterBonus', signed(f.monsterBonus), 'Bonus für alle Monster', 'power', 'muted')}</div>
         <button class="text-btn add-mon" data-act="madd">${icon('plus', 'ico')} Monster</button>
       </div>
 
@@ -216,7 +224,10 @@ view.addEventListener('click', e => {
   if (f) {
     const m = f.monsters[Number(el.closest('.mon')?.dataset.mi)];
     if (act === 'fight-close') { state.fight = null; }
-    else if (act === 'helper') { f.helper = f.helper === el.dataset.pid ? null : el.dataset.pid; }
+    else if (act === 'helper') { f.helper = f.helper === el.dataset.pid ? null : el.dataset.pid; f.helperBonus = 0; }
+    else if (act === 'heroBonus') { f.heroBonus = clampBonus(f.heroBonus + d); }
+    else if (act === 'helperBonus') { f.helperBonus = clampBonus(f.helperBonus + d); }
+    else if (act === 'monsterBonus') { f.monsterBonus = clampBonus(f.monsterBonus + d); }
     else if (act === 'helperPower') { f.helperPower = Math.max(0, Math.min(99, f.helperPower + d)); }
     else if (act === 'bonus') { f.bonus = clampBonus(f.bonus + d); }
     else if (act === 'mlevel') { m.level = Math.max(1, Math.min(99, m.level + d)); }

@@ -185,3 +185,8 @@ dialog h2 { text-transform: none; font-size: 20px; }
 .check { font-size: 13px; margin: 4px 0 0; }
 .check.ok { color: var(--good); }
 .check.bad { color: var(--bad); }
+.side-bonus { border-top: 1px solid var(--line); }
+.side-bonus .cap { padding-left: 2px; }
+.frow .who-static { font-size: 17px; min-width: 0; }
+.helper-x { min-height: 44px; gap: 6px; }
+.helper-x .lbl-ico { width: 14px; height: 14px; }

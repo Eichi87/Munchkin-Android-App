@@ -106,7 +106,9 @@ body[data-view="fight"] .bar { display: none; }
 .mine { flex: 1; display: flex; flex-direction: column; justify-content: center; }
 .stats { display: grid; gap: 2vh; }
 .stat { display: flex; flex-direction: column; align-items: center; }
-.stat .num { font-size: min(46vw, 22vh, 240px); line-height: .95; }
+.stat .num { font-size: min(50vw, 24vh, 260px); line-height: .95; }
+/* Stärke etwas kleiner als die Stufe */
+.stat.pow .num { font-size: min(38vw, 18vh, 200px); }
 .stat.pow .num { color: var(--accent); }
 .warn-line, .won-line { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 8px; font-size: 15px; }
 .warn-line { color: var(--bad); }

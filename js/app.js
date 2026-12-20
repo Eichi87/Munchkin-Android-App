@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '0.4.1';
+const VERSION = '0.4.2';
 const STORE_KEY = 'munchkin.v1';
 
 /* ---------- Regeln ---------- */
@@ -342,6 +342,7 @@ $('#btn-settings').addEventListener('click', () => {
   optWake.checked = state.settings.wakeLock;
   optEpic.checked = state.settings.epic;
   renderModeChips();
+  checkBlack();
   setDlg.showModal();
 });
 optWake.addEventListener('change', () => { state.settings.wakeLock = optWake.checked; save(); applyWakeLock(); });
@@ -354,6 +355,35 @@ $('#btn-newgame').addEventListener('click', () => {
   toast('Neues Spiel gestartet', () => { Object.assign(state, backup); save(); render(); });
 });
 
+
+/* ---------- OLED-Test ---------- */
+// Prüft, ob die Hintergründe wirklich #000000 sind, und zeigt dann eine komplett schwarze Fläche.
+const oled = $('#oled-test');
+const oledHint = $('#oled-hint');
+let oledTimer = null;
+function checkBlack() {
+  const els = [document.documentElement, document.body, setDlg, oled];
+  const bad = els.filter(el => getComputedStyle(el).backgroundColor !== 'rgb(0, 0, 0)');
+  const meta = document.querySelector('meta[name="theme-color"]').content.toLowerCase();
+  const ok = !bad.length && meta === '#000000';
+  const out = $('#oled-check');
+  out.className = 'check center ' + (ok ? 'ok' : 'bad');
+  out.textContent = ok ? 'Hintergrund ist reines Schwarz (#000000) ✓' : 'Achtung: nicht überall reines Schwarz';
+}
+$('#btn-oled').addEventListener('click', () => {
+  checkBlack();
+  setDlg.close();
+  oled.hidden = false;
+  oledHint.classList.remove('gone');
+  oled.requestFullscreen?.().catch(() => {});
+  clearTimeout(oledTimer);
+  oledTimer = setTimeout(() => oledHint.classList.add('gone'), 3000);
+});
+oled.addEventListener('click', () => {
+  oled.hidden = true;
+  clearTimeout(oledTimer);
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+});
 
 /* ---------- Start ---------- */
 render();

@@ -57,7 +57,7 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 .stepper .lbl { color: var(--faint); width: 18px; display: grid; place-items: center; }
 .stepper .lbl svg { width: 18px; height: 18px; }
 .step { width: 38px; height: 48px; display: grid; place-items: center; color: var(--dim); border-radius: 12px; }
-.step:active { color: var(--accent); background: #0b0b0b; }
+.step:active { color: var(--accent); }
 .step svg { width: 20px; height: 20px; }
 .val { min-width: 2ch; text-align: center; font-size: 26px; font-weight: 300; }
 .val.small-val { font-size: 22px; color: var(--dim); }
@@ -67,12 +67,12 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 
 /* Dialoge */
 dialog { background: var(--bg); color: var(--fg); border: 1px solid var(--faint); border-radius: 16px; width: min(92vw, 400px); padding: 18px; }
-dialog::backdrop { background: rgba(0,0,0,.88); }
+dialog::backdrop { background: #000; }
 dialog h2 { margin: 0 0 8px; font-size: 14px; font-weight: 500; color: var(--dim); letter-spacing: .1em; text-transform: uppercase; }
 .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: var(--tap); border-bottom: 1px solid var(--line); }
 input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent); }
 .text-btn { padding: 12px 14px; color: var(--accent); border-radius: 12px; display: inline-flex; align-items: center; gap: 6px; justify-content: center; }
-.text-btn:active { background: #0b0b0b; }
+.text-btn:active { opacity: .6; }
 .text-btn.wide { width: 100%; margin-top: 8px; }
 .text-btn.danger { color: var(--bad); }
 .name-input { width: 100%; background: transparent; border: 0; border-bottom: 1px solid var(--faint); color: var(--fg); font: inherit; font-size: 20px; padding: 8px 2px; outline: none; user-select: text; }
@@ -98,7 +98,7 @@ body[data-view="fight"] .bar { display: none; }
 .cap svg { width: 16px; height: 16px; }
 .cta { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 0 22px; border: 1px solid var(--accent); color: var(--accent); border-radius: 999px; font-size: 17px; }
 .cta svg { width: 20px; height: 20px; }
-.cta:active { background: #0f0b03; }
+.cta:active { opacity: .6; }
 .cta.off { border-color: var(--faint); color: var(--dim); }
 
 /* Solo: Handy liegt auf dem Tisch, Werte für alle lesbar */
@@ -176,3 +176,12 @@ dialog h2 { text-transform: none; font-size: 20px; }
 .stepper.big .val { font-size: 36px; }
 .stepper.big.muted .val { font-size: 30px; }
 .warn-line, .won-line { font-size: 18px; }
+
+/* OLED-Test: Vollbild reines Schwarz */
+#oled-test { position: fixed; inset: 0; background: #000; z-index: 100; display: grid; place-items: end center; padding-bottom: 12vh; cursor: none; }
+#oled-test[hidden] { display: none; }
+#oled-hint { color: var(--faint); font-size: 14px; text-align: center; transition: opacity 1.5s; }
+#oled-hint.gone { opacity: 0; }
+.check { font-size: 13px; margin: 4px 0 0; }
+.check.ok { color: var(--good); }
+.check.bad { color: var(--bad); }

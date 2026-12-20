@@ -74,11 +74,15 @@
       <input type="checkbox" id="opt-epic">
     </label>
     <p class="dim small" id="wake-status"></p>
+    <button type="button" class="text-btn wide" id="btn-oled">OLED-Test</button>
+    <p class="check center" id="oled-check"></p>
     <button type="button" class="text-btn wide" id="btn-newgame"><svg class="ico"><use href="#i-restart"/></svg> Neues Spiel</button>
     <p class="dim small center" id="newgame-hint">Alle auf Stufe 1, Ausrüstung 0. Namen bleiben.</p>
     <form method="dialog"><button class="text-btn wide">Fertig</button></form>
     <p class="dim small center">v<span id="version"></span></p>
   </dialog>
+
+  <div id="oled-test" hidden><p id="oled-hint">Reines Schwarz: im Dunkeln sollte hier nichts leuchten.<br>Tippen zum Beenden.</p></div>
 
   <div id="toast" role="status" hidden><span id="toast-text"></span><button id="toast-undo" class="text-btn">Rückgängig</button></div>
 
